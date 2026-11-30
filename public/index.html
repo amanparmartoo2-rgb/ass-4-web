@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h3>Chat</h3>
+
+  <input id="user" placeholder="Username">
+  <input id="pass" placeholder="Password" type="password">
+  <button onclick="auth('signup')">Signup</button>
+  <button onclick="auth('login')">Login</button>
+  <p id="status"></p>
+
+  <input id="token" placeholder="Token (fills automatically)" size="40">
+  <button onclick="connect()">Connect</button>
+  <ul id="log"></ul>
+
+  <input id="msg" placeholder="Message">
+  <button onclick="send()">Send</button>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let socket;
+    const log = (t) => document.getElementById('log').insertAdjacentHTML('beforeend', `<li>${t}</li>`);
+
+    async function auth(type) {
+     const res = await fetch('/api/' + type, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('user').value,
+          password: document.getElementById('pass').value
+        })
+      });
+      const data = await res.json();
+      document.getElementById('status').innerText = data.message;
+      if (data.token) {
+        document.getElementById('token').value = data.token;
+        connect();
+      }
+    }
+
+    function connect() {
+      socket = io({ auth: { token: document.getElementById('token').value } });
+      socket.on('connect_error', (e) => log('Error: ' + e.message));
+      socket.on('system', (m) => log('<i>' + m + '</i>'));
+      socket.on('chat message', (d) => log(`<b>${d.user}:</b> ${d.message}`));
+    }
+
+    function send() {
+      socket.emit('chat message', document.getElementById('msg').value);
+      document.getElementById('msg').value = '';
+    }
+  </script>
+</body>
+</html>
